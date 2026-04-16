@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>High Quality Challenge Booth</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+        <div class="section active" id="intro">
+            <img src="intro.png" alt="Challenge Logo" class="hero-img">
+            <p style="margin-bottom: 30px; color: #736B02; font-weight: 500;"> ꩜ MenFess MathUp 26 ˖᯽ ݁˖</p>
+            <button class="btn" onclick="startChallenge()">MULAI</button>
+        </div>
+
+        <div class="section" id="challengeSection">
+            <div class="challenge-box" id="currentChallenge">Mengacak...</div>
+            <div class="camera-container">
+                <video id="video" autoplay muted playsinline></video>
+                <div class="countdown" id="countdown">2</div>
+            </div>
+            <p style="margin-bottom: 10px; font-weight: bold;" id="counterText">Foto 1 / 2</p>
+            <button class="btn" id="captureBtn" onclick="runCountdown()">cekrek yup</button>
+        </div>
+
+        <div class="section" id="loadingSection">
+            <div id="loading"> 𐙚⋆ Karusa Ganitala ˖᯽ ݁˖ <br>Setelah ini kita masuk sesi MenFess ya</div>
+        </div>
+    </div>
+
+    <script>
+        const SECRETO_URL = 'https://secreto.site/id/ajc808';
+        const DAFTAR_TANTANGAN = [
+            "Foto dengan anggota hima lain yang bulan ulang tahunnya sama dengan kamu", "Foto dengan anggota hima lain yang bisa kamu ajak berteman", "Foto dengan anggota hima lain gaya ulm",
+            "Ajak anggota hima yang berbeda dengan mu untuk berfoto gaya keren", "Foto gaya bebas dengan salah satu anggota kelompokmu (beda hima)", "Foto bareng orang yang direkomendasiin teman lain",
+            "Ajak 2 anggota hima lain untuk berfoto", "Foto dengan saling followan IG dengan anggota hima lain", "Cari orang yang menurut mu gemas, lalu foto dengannya (anggota hima lain)",
+            "Foto dengan anggota hima lain yang mau kamu jadikan teman baik", "Foto dengan hima lain sambil berjabat tangan", "Foto dengan anggota hima lain yang suka matematika",
+            "Foto dengan anggota hima lain yang suka ipa", "Foto dengan anggota hima lain yang punya awalan huruf yang sama", "Foto dengan anggota hima lain yang wilayah asalnya sama",
+            "Foto dengan anggota hima lain dengan gaya duduk", "Foto dengan anggota hima lain dengan gaya kabinet", "Foto dengan kahim wakahim (hima lain)",
+            "Foto ber 6 dengan 3 anggota hima lain dan 3 anggota hima kamu", "Foto bersama salah satu koor departemen hima lain"
+        ];
+
+        let photos = [];
+        let step = 0;
+        let used = [];
+
+        async function startChallenge() {
+            document.getElementById('intro').classList.remove('active');
+            document.getElementById('challengeSection').classList.add('active');
+            nextChallenge();
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: 'user' } 
+                });
+                document.getElementById('video').srcObject = stream;
+            } catch (err) { alert("Izin kamera ditolak!"); }
+        }
+
+        function nextChallenge() {
+            let r;
+            do { r = Math.floor(Math.random() * DAFTAR_TANTANGAN.length); } while (used.includes(r));
+            used.push(r);
+            document.getElementById('currentChallenge').innerText = DAFTAR_TANTANGAN[r];
+            document.getElementById('counterText').innerText = `Foto ${step + 1} / 2`;
+        }
+
+        function runCountdown() {
+            const btn = document.getElementById('captureBtn');
+            const overlay = document.getElementById('countdown');
+            let count = 2;
+            btn.disabled = true;
+            overlay.style.display = 'flex';
+            overlay.innerText = count;
+
+            const timer = setInterval(() => {
+                count--;
+                if (count > 0) { overlay.innerText = count; }
+                else {
+                    clearInterval(timer);
+                    overlay.style.display = 'none';
+                    takePhoto();
+                    btn.disabled = false;
+                }
+            }, 1000);
+        }
+
+        function takePhoto() {
+            const video = document.getElementById('video');
+            const canvas = document.createElement('canvas');
+            const size = Math.min(video.videoWidth, video.videoHeight);
+            canvas.width = size;
+            canvas.height = size;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.translate(size, 0);
+            ctx.scale(-1, 1);
+            
+            const sx = (video.videoWidth - size) / 2;
+            const sy = (video.videoHeight - size) / 2;
+            
+            ctx.drawImage(video, sx, sy, size, size, 0, 0, size, size);
+
+            photos.push(canvas.toDataURL('image/jpeg', 1.0));
+            step++;
+
+            if (step < 2) { nextChallenge(); } 
+            else { finish(); }
+        }
+
+        function finish() {
+            document.getElementById('challengeSection').classList.remove('active');
+            document.getElementById('loadingSection').classList.add('active');
+
+            const finalCanvas = document.createElement('canvas');
+            const fctx = finalCanvas.getContext('2d');
+            
+            finalCanvas.width = 1200;
+            finalCanvas.height = 2500;
+            fctx.fillStyle = "white";
+            fctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+
+            let loaded = 0;
+            photos.forEach((src, i) => {
+                const img = new Image();
+                img.onload = () => {
+                    fctx.drawImage(img, 100, 100 + (i * 1150), 1000, 1000);
+                    loaded++;
+                    if (loaded === 2) {
+                        const link = document.createElement('a');
+                        link.download = `PhotoBooth_${Date.now()}.jpg`;
+                        link.href = finalCanvas.toDataURL('image/jpeg', 1.0);
+                        link.click();
+                        
+                        setTimeout(() => { window.location.href = SECRETO_URL; }, 2000);
+                    }
+                };
+                img.src = src;
+            });
+        }
+    </script>
+</body>
+</html>
